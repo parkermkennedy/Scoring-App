@@ -7,19 +7,27 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.parkermkennedy.scorekeeper"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1F6A4E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.parkermkennedy.scorekeeper"
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "name": "Scorekeeper",
+      "shortName": "Scorekeeper",
+      "themeColor": "#1F6A4E",
+      "backgroundColor": "#F3EEE3"
     },
     "plugins": [
       "expo-router",
@@ -27,6 +35,10 @@
       "expo-font",
       "expo-sharing"
     ],
-    "scheme": "scoringapp"
+    "scheme": "scoringapp",
+    "description": "Keep score for card and table games. Everything stays on your device.",
+    "experiments": {
+      "baseUrl": "/Scoring-App"
+    }
   }
 }
