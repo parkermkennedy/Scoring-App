@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
 
-import type { Settings } from './types';
+import type { Settings, TextSize } from './types';
 
-export const DEFAULT_SETTINGS: Settings = { theme: 'system', keepAwake: true, haptics: true, animations: true, homeView: 'tiles' };
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', keepAwake: true, haptics: true, animations: true, homeView: 'tiles', textSize: 'standard' };
 
 /**
  * The settings currently in force, held outside React so that plain functions
@@ -27,3 +27,8 @@ const subscribe = (listener: () => void) => {
 };
 
 export const useAppliedSettings = () => useSyncExternalStore(subscribe, getSettings, getSettings);
+
+const TEXT_SCALE: Record<TextSize, number> = { standard: 1, large: 1.2, larger: 1.4 };
+
+/** How much to enlarge text by, from the text size setting. */
+export const useTextScale = () => TEXT_SCALE[useAppliedSettings().textSize] ?? 1;

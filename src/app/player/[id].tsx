@@ -193,14 +193,14 @@ export default function PlayerScreen() {
                             {plural(h.games, 'game')} together
                           </Text>
                         </View>
-                        <RNText
+                        <Text
                           accessibilityLabel={`${player.name} ${h.wins}, ${name} ${h.losses}`}
-                          style={{ fontFamily: font.display, fontSize: 22, lineHeight: 28, color: t.text, fontVariant: ['tabular-nums'] }}
+                          style={{ fontFamily: font.display, fontSize: 22, lineHeight: 28, fontVariant: ['tabular-nums'] }}
                         >
                           {h.wins}
                           <RNText style={{ color: t.muted }}> – </RNText>
                           {h.losses}
-                        </RNText>
+                        </Text>
                       </Row>
                       {decided > 0 ? <GrowBar fraction={h.wins / decided} color={t.accent} track={t.sunken} height={6} /> : null}
                     </View>
@@ -296,7 +296,7 @@ function StreakFigure({ label, value, hot }: { label: string; value: number; hot
         {label}
       </Text>
       <Row style={{ gap: 6 }}>
-        <RNText style={{ fontFamily: font.display, fontSize: 30, lineHeight: 36, color: t.text, fontVariant: ['tabular-nums'] }}>{value}</RNText>
+        <Text style={{ fontFamily: font.display, fontSize: 30, lineHeight: 36, fontVariant: ['tabular-nums'] }}>{value}</Text>
         {hot ? <Ionicons name="flame" size={22} color={t.goldBright} /> : null}
       </Row>
     </View>

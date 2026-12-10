@@ -160,6 +160,9 @@ export type Session = {
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
+/** How big the app's text is drawn, on top of the phone's own text size. */
+export type TextSize = 'standard' | 'large' | 'larger';
+
 export type Settings = {
   theme: ThemeChoice;
   /** Stop the phone dimming or locking while a game is open. */
@@ -170,6 +173,7 @@ export type Settings = {
   animations: boolean;
   /** How the home screen lays out the games. */
   homeView: 'tiles' | 'list';
+  textSize: TextSize;
 };
 
 export type Data = {

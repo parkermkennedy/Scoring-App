@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ScoreTable } from '@/components/Scoreboard';
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Chip, Divider, NumberField, Row, SectionLabel, Text, toNumber } from '@/components/ui';
+import { Avatar, Button, Card, Chip, Divider, NumberField, Row, SectionLabel, Sheet, Text, toNumber } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { HEARTS_ROUND_POINTS, heartsMoonShooter, heartsRoundScores, heartsRoundValid } from '@/lib/scoring';
 import { space } from '@/lib/theme';
@@ -19,17 +19,29 @@ type Props = {
 
 export function HeartsPanel({ state, names, ids, finished, update }: Props) {
   const rules = state.rules ?? STANDARD_RULES.hearts;
+  const [editing, setEditing] = useState<number | null>(null);
   return (
     <>
       {finished ? null : (
         <HeartsEntry key={state.rounds.length} state={state} names={names} ids={ids} update={update} />
       )}
+      {editing !== null ? (
+        <HeartsEntry
+          key={`edit-${editing}`}
+          state={state}
+          names={names}
+          ids={ids}
+          update={update}
+          edit={{ index: editing, onClose: () => setEditing(null) }}
+        />
+      ) : null}
       {state.rounds.length > 0 ? (
         <>
           <SectionLabel>Rounds</SectionLabel>
           <Card>
             <ScoreTable
               names={names}
+              onPressRow={setEditing}
               rows={state.rounds.map((taken, r) => {
                 const shooter = heartsMoonShooter(taken);
                 const jack = state.jacks?.[r] ?? null;
@@ -45,6 +57,9 @@ export function HeartsPanel({ state, names, ids, finished, update }: Props) {
                 };
               })}
             />
+            <Text variant="small" tone="muted">
+              Tap round to edit.
+            </Text>
           </Card>
         </>
       ) : null}
@@ -52,10 +67,19 @@ export function HeartsPanel({ state, names, ids, finished, update }: Props) {
   );
 }
 
-function HeartsEntry({ state, names, ids, update }: Omit<Props, 'finished'>) {
+/** Enters a new round, or with `edit`, fixes a saved one in a sheet. */
+function HeartsEntry({
+  state,
+  names,
+  ids,
+  update,
+  edit,
+}: Omit<Props, 'finished'> & { edit?: { index: number; onClose: () => void } }) {
   const rules = state.rules ?? STANDARD_RULES.hearts;
-  const [values, setValues] = useState<string[]>(() => names.map(() => ''));
-  const [jack, setJack] = useState<number | null>(null);
+  const [values, setValues] = useState<string[]>(() =>
+    edit ? state.rounds[edit.index].map(String) : names.map(() => ''),
+  );
+  const [jack, setJack] = useState<number | null>(() => (edit ? (state.jacks?.[edit.index] ?? null) : null));
   const taken = values.map(toNumber);
   const sum = taken.reduce((a, b) => a + b, 0);
   const left = HEARTS_ROUND_POINTS - sum;
@@ -68,6 +92,17 @@ function HeartsEntry({ state, names, ids, update }: Omit<Props, 'finished'>) {
   const moon = (i: number) => setValues(names.map((_, j) => (j === i ? String(HEARTS_ROUND_POINTS) : '0')));
   const save = () => {
     haptic('success');
+    if (edit) {
+      update((s) => ({
+        ...s,
+        rounds: s.rounds.map((r, i) => (i === edit.index ? taken : r)),
+        jacks: Array.from({ length: s.rounds.length }, (_, r) =>
+          r === edit.index ? (rules.jackOfDiamonds ? jack : null) : (s.jacks?.[r] ?? null),
+        ),
+      }));
+      edit.onClose();
+      return;
+    }
     update((s) => ({
       ...s,
       rounds: [...s.rounds, taken],
@@ -89,66 +124,103 @@ function HeartsEntry({ state, names, ids, update }: Omit<Props, 'finished'>) {
           ? `${left} of 26 points left to assign.`
           : `${-left} too many. A round is 26 points.`;
 
+  const fields = (
+    <>
+      <View>
+        {names.map((name, i) => (
+          <View key={i}>
+            {i > 0 ? <Divider /> : null}
+            <Row style={{ paddingVertical: space.sm }}>
+              <Avatar id={ids[i]} name={name} size={30} />
+              <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
+                {name}
+              </Text>
+              {left > 0 && sum > 0 ? <Chip label={`+${left}`} onPress={() => giveRest(i)} /> : null}
+              <NumberField label={`${name} points taken`} value={values[i]} onChangeText={(v) => set(i, v)} />
+            </Row>
+          </View>
+        ))}
+      </View>
+
+      {rules.jackOfDiamonds ? (
+        <>
+          <Divider />
+          <Text variant="small" tone="muted">
+            Who took the jack of diamonds? (10 off their score)
+          </Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            {names.map((name, i) => (
+              <Chip
+                key={i}
+                label={name}
+                accessibilityLabel={`${name} took the jack of diamonds`}
+                leading={<Avatar id={ids[i]} name={name} size={26} />}
+                selected={jack === i}
+                onPress={() => setJack(i)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+    </>
+  );
+  const statusLine = (
+    <Text variant="small" tone={left < 0 ? 'danger' : 'muted'}>
+      {status}
+    </Text>
+  );
+  const moonPicker = (
+    <>
+      <Text variant="small" tone="muted">
+        Shot the moon?
+      </Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        {names.map((name, i) => (
+          <Chip
+            key={i}
+            label={name}
+            leading={<Avatar id={ids[i]} name={name} size={26} />}
+            selected={shooter === i}
+            onPress={() => moon(i)}
+          />
+        ))}
+      </View>
+    </>
+  );
+
+  if (edit) {
+    return (
+      <Sheet
+        open
+        title={`Edit round ${edit.index + 1}`}
+        onClose={edit.onClose}
+        footer={
+          <>
+            {statusLine}
+            <Button label="Save changes" disabled={!pointsValid || jackMissing} onPress={save} />
+            <Button label="Cancel" kind="ghost" compact onPress={edit.onClose} />
+          </>
+        }
+      >
+        <Text variant="small" tone="muted">
+          Points each player took. Totals update when you save.
+        </Text>
+        {fields}
+        <Divider />
+        {moonPicker}
+      </Sheet>
+    );
+  }
+
   return (
     <>
       <SectionLabel>Round {state.rounds.length + 1} · points taken</SectionLabel>
       <Card>
-        <View>
-          {names.map((name, i) => (
-            <View key={i}>
-              {i > 0 ? <Divider /> : null}
-              <Row style={{ paddingVertical: space.sm }}>
-                <Avatar id={ids[i]} name={name} size={30} />
-                <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
-                  {name}
-                </Text>
-                {left > 0 && sum > 0 ? <Chip label={`+${left}`} onPress={() => giveRest(i)} /> : null}
-                <NumberField label={`${name} points taken`} value={values[i]} onChangeText={(v) => set(i, v)} />
-              </Row>
-            </View>
-          ))}
-        </View>
-
-        {rules.jackOfDiamonds ? (
-          <>
-            <Divider />
-            <Text variant="small" tone="muted">
-              Who took the jack of diamonds? (10 off their score)
-            </Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-              {names.map((name, i) => (
-                <Chip
-                  key={i}
-                  label={name}
-                  accessibilityLabel={`${name} took the jack of diamonds`}
-                  leading={<Avatar id={ids[i]} name={name} size={26} />}
-                  selected={jack === i}
-                  onPress={() => setJack(i)}
-                />
-              ))}
-            </View>
-          </>
-        ) : null}
-
-        <Text variant="small" tone={left < 0 ? 'danger' : 'muted'}>
-          {status}
-        </Text>
+        {fields}
+        {statusLine}
         <Button label="Score round" disabled={!pointsValid || jackMissing} onPress={save} />
         <Divider />
-        <Text variant="small" tone="muted">
-          Shot the moon?
-        </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {names.map((name, i) => (
-            <Chip
-              key={i}
-              label={name}
-              leading={<Avatar id={ids[i]} name={name} size={26} />}
-              selected={shooter === i}
-              onPress={() => moon(i)}
-            />
-          ))}
-        </View>
+        {moonPicker}
       </Card>
     </>
   );

@@ -6,6 +6,7 @@ import {
   Alert,
   Keyboard,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -21,7 +22,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTextScale } from '@/lib/prefs';
 import { useStore } from '@/lib/store';
+import { scaleTextStyle } from '@/lib/textScale';
 import { font, playerColor, radius, space, useTheme } from '@/lib/theme';
 
 import { PressableScale, haptic } from './motion';
@@ -61,7 +64,8 @@ export function Text({
   ...rest
 }: TextProps & { variant?: Variant; tone?: Tone }) {
   const color = useToneColor(tone);
-  return <RNText {...rest} style={[TEXT_VARIANTS[variant], { color }, style]} />;
+  const scale = useTextScale();
+  return <RNText {...rest} style={scaleTextStyle([TEXT_VARIANTS[variant], { color }, style], scale)} />;
 }
 
 /** How far above the keyboard a focused field should sit. */
@@ -343,6 +347,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
+  const scale = useTextScale();
   const bg = { primary: t.accent, secondary: t.sunken, danger: t.dangerSoft, ghost: 'transparent', onFelt: t.feltLine }[kind];
   const fg = { primary: t.onAccent, secondary: t.text, danger: t.danger, ghost: t.accent, onFelt: t.onFelt }[kind];
   return (
@@ -371,7 +376,7 @@ export function Button({
       ]}
     >
       {icon ? <Ionicons name={icon} size={compact ? 16 : 18} color={fg} /> : null}
-      <RNText style={{ color: fg, fontSize: compact ? 14 : 17, fontWeight: '700' }}>{label}</RNText>
+      <RNText style={{ color: fg, fontSize: (compact ? 14 : 17) * scale, fontWeight: '700', textAlign: 'center', flexShrink: 1 }}>{label}</RNText>
     </PressableScale>
   );
 }
@@ -434,6 +439,7 @@ export function Chip({
   leading?: ReactNode;
 }) {
   const t = useTheme();
+  const scale = useTextScale();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -448,7 +454,7 @@ export function Chip({
       style={{
         flexDirection: 'row',
         gap: 6,
-        minHeight: 38,
+        minHeight: 38 * scale,
         minWidth: 46,
         paddingLeft: leading ? 5 : space.md,
         paddingRight: space.md,
@@ -462,7 +468,7 @@ export function Chip({
       {leading}
       <RNText
         numberOfLines={1}
-        style={{ color: selected ? t.onAccent : t.text, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] }}
+        style={{ color: selected ? t.onAccent : t.text, fontSize: 14 * scale, fontWeight: '700', fontVariant: ['tabular-nums'] }}
       >
         {label}
       </RNText>
@@ -480,6 +486,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   const t = useTheme();
+  const scale = useTextScale();
   return (
     <View style={{ flexDirection: 'row', backgroundColor: t.sunken, borderRadius: radius.md + 2, padding: 4, gap: 4 }}>
       {options.map((o) => {
@@ -495,7 +502,7 @@ export function Segmented<T extends string>({
             }}
             style={{
               flex: 1,
-              minHeight: 40,
+              minHeight: 40 * scale,
               paddingHorizontal: space.sm,
               alignItems: 'center',
               justifyContent: 'center',
@@ -506,7 +513,7 @@ export function Segmented<T extends string>({
           >
             <RNText
               numberOfLines={1}
-              style={{ color: active ? t.text : t.muted, fontSize: 14, fontWeight: active ? '700' : '500' }}
+              style={{ color: active ? t.text : t.muted, fontSize: 14 * scale, fontWeight: active ? '700' : '500' }}
             >
               {o.label}
             </RNText>
@@ -532,6 +539,7 @@ export function Stepper({
   label: string;
 }) {
   const t = useTheme();
+  const scale = useTextScale();
   const btn = (delta: number, icon: IconName, name: string) => {
     const next = value + delta;
     const off = next < min || next > max;
@@ -566,7 +574,7 @@ export function Stepper({
       {btn(-1, 'remove', 'Decrease')}
       <RNText
         accessibilityLabel={`${label}: ${value}`}
-        style={{ minWidth: 34, textAlign: 'center', color: t.text, fontSize: 24, lineHeight: 30, fontFamily: font.display, fontVariant: ['tabular-nums'] }}
+        style={{ minWidth: 34 * scale, textAlign: 'center', color: t.text, fontSize: 24 * scale, lineHeight: 30 * scale, fontFamily: font.display, fontVariant: ['tabular-nums'] }}
       >
         {value}
       </RNText>
@@ -577,6 +585,7 @@ export function Stepper({
 
 export function Field({ style, onFocus, ...rest }: TextInputProps) {
   const t = useTheme();
+  const scale = useTextScale();
   const reveal = useContext(RevealContext);
   return (
     <TextInput
@@ -588,9 +597,10 @@ export function Field({ style, onFocus, ...rest }: TextInputProps) {
         reveal();
         onFocus?.(e);
       }}
-      style={[
+      style={scaleTextStyle<TextStyle>(
+        [
         {
-          minHeight: 46,
+          minHeight: 46 * scale,
           // Lets the field shrink inside a row on web, where inputs have an intrinsic width.
           minWidth: 0,
           paddingHorizontal: space.md,
@@ -602,7 +612,9 @@ export function Field({ style, onFocus, ...rest }: TextInputProps) {
           fontSize: 16,
         },
         style,
-      ]}
+        ],
+        scale,
+      )}
     />
   );
 }
@@ -623,6 +635,7 @@ export function NumberField({
   width?: number;
   placeholder?: string;
 }) {
+  const scale = useTextScale();
   return (
     <Field
       accessibilityLabel={label}
@@ -633,7 +646,7 @@ export function NumberField({
       inputMode="numeric"
       selectTextOnFocus
       maxLength={6}
-      style={{ width, textAlign: 'center', fontSize: 20, fontFamily: font.displaySoft, fontVariant: ['tabular-nums'] }}
+      style={{ width: width * scale, textAlign: 'center', fontSize: 20, fontFamily: font.displaySoft, fontVariant: ['tabular-nums'] }}
     />
   );
 }
@@ -680,6 +693,68 @@ export function Divider() {
   const t = useTheme();
   return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: t.border }} />;
 }
+
+/**
+ * A panel that slides up from the bottom over a dimmed screen, e.g. for fixing a past round.
+ * `footer` stays pinned under the scrolling body so the save button is always in reach.
+ */
+export function Sheet({
+  open,
+  title,
+  onClose,
+  children,
+  footer,
+}: {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable
+          accessibilityLabel="Close"
+          onPress={onClose}
+          style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: t.scrim }}
+        />
+        <View
+          style={{
+            width: '100%',
+            maxWidth: 640,
+            maxHeight: '90%',
+            alignSelf: 'center',
+            backgroundColor: t.card,
+            borderTopLeftRadius: radius.lg + 4,
+            borderTopRightRadius: radius.lg + 4,
+            paddingTop: space.lg,
+            paddingBottom: insets.bottom + space.lg,
+            gap: space.md,
+          }}
+        >
+          <Row style={{ justifyContent: 'space-between', paddingHorizontal: space.lg }}>
+            <Text variant="heading" style={{ flex: 1 }}>
+              {title}
+            </Text>
+            <IconButton icon="close" label="Close" onPress={onClose} />
+          </Row>
+          {/* The sheet sits above the screen's own scroll view, so its fields must not try to scroll that. */}
+          <RevealContext.Provider value={noop}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: space.lg, gap: space.md }}>
+              {children}
+            </ScrollView>
+          </RevealContext.Provider>
+          {footer ? <View style={{ paddingHorizontal: space.lg, gap: space.sm }}>{footer}</View> : null}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const noop = () => {};
 
 /** Ask before a destructive action. Uses the native alert on phones and the browser dialog on web. */
 export function confirmAction(title: string, message: string, actionLabel: string, onConfirm: () => void) {

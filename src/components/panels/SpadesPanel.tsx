@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ScoreTable } from '@/components/Scoreboard';
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Chip, Divider, Row, SectionLabel, Stepper, Text, formatSigned } from '@/components/ui';
+import { Avatar, Button, Card, Chip, Divider, Row, SectionLabel, Sheet, Stepper, Text, formatSigned } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { PARTNERSHIPS, SPADES_TRICKS, spadesProgress, spadesScore, spadesTeamHand, teamOfSeat } from '@/lib/scoring';
 import { space } from '@/lib/theme';
@@ -23,14 +23,109 @@ const teamName = (names: string[], team: number) => PARTNERSHIPS[team].map((seat
 
 export function SpadesPanel({ state, names, ids, finished, dealer, update }: Props) {
   const { hand, phase } = spadesProgress(state);
+  const [editing, setEditing] = useState<number | null>(null);
   return (
     <>
       {finished ? null : (
         // Keyed so the steppers reset for each new hand and phase.
         <SpadesEntry key={`${hand}-${phase}`} state={state} names={names} ids={ids} dealer={dealer} update={update} />
       )}
-      <SpadesHistory state={state} names={names} />
+      <SpadesHistory state={state} names={names} onEdit={setEditing} />
+      {editing !== null ? (
+        <SpadesEdit key={editing} index={editing} state={state} names={names} ids={ids} update={update} onClose={() => setEditing(null)} />
+      ) : null}
     </>
+  );
+}
+
+/** Fixes the bids and tricks of a hand that has already been scored. */
+function SpadesEdit({
+  index,
+  state,
+  names,
+  ids,
+  update,
+  onClose,
+}: {
+  index: number;
+  state: SpadesState;
+  names: string[];
+  ids: string[];
+  update: Props['update'];
+  onClose: () => void;
+}) {
+  const rules = state.rules ?? STANDARD_RULES.spades;
+  const saved = state.rounds[index];
+  const [bids, setBids] = useState<number[]>(() => [...saved.bids]);
+  const [blind, setBlind] = useState<boolean[]>(() => [...saved.blind]);
+  const [tricks, setTricks] = useState<number[]>(() => [...(saved.tricks ?? names.map(() => 0))]);
+  const sum = tricks.reduce((a, b) => a + b, 0);
+  const setAt = <T,>(xs: T[], i: number, v: T) => xs.map((x, j) => (j === i ? v : x));
+  const fixed = { bids, blind: blind.map((b, i) => b && bids[i] === 0), tricks };
+  const preview = sum === SPADES_TRICKS ? [0, 1].map((team) => spadesTeamHand(fixed, team, rules)) : null;
+
+  const save = () => {
+    haptic('success');
+    update((s) => ({ ...s, rounds: s.rounds.map((r, i) => (i === index ? fixed : r)) }));
+    onClose();
+  };
+
+  return (
+    <Sheet
+      open
+      title={`Edit hand ${index + 1}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Text variant="small" tone={preview ? 'muted' : 'danger'}>
+            {preview
+              ? preview.map((t, team) => `${teamName(names, team)} ${formatSigned(t.points)}`).join(' · ')
+              : `${sum} of ${SPADES_TRICKS} tricks assigned. Tricks must add up to 13.`}
+          </Text>
+          <Button label="Save changes" disabled={!preview} onPress={save} />
+          <Button label="Cancel" kind="ghost" compact onPress={onClose} />
+        </>
+      }
+    >
+      <Text variant="small" tone="muted">
+        A bid of 0 is nil. Bags and later hands update when you save.
+      </Text>
+      <View>
+        {names.map((name, i) => (
+          <View key={i}>
+            {i > 0 ? <Divider /> : null}
+            <View style={{ paddingVertical: space.sm, gap: space.xs }}>
+              <Row>
+                <Avatar id={ids[i]} name={name} size={30} />
+                <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
+                  {name}
+                </Text>
+                {bids[i] === 0 && rules.allowBlindNil ? (
+                  <Chip
+                    label="Blind"
+                    accessibilityLabel={`${name} bid blind nil`}
+                    selected={blind[i]}
+                    onPress={() => setBlind((xs) => setAt(xs, i, !xs[i]))}
+                  />
+                ) : null}
+              </Row>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text variant="small" tone="muted">
+                  Bid
+                </Text>
+                <Stepper label={`${name} bid`} value={bids[i]} min={0} max={SPADES_TRICKS} onChange={(v) => setBids((xs) => setAt(xs, i, v))} />
+              </Row>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text variant="small" tone="muted">
+                  Took
+                </Text>
+                <Stepper label={`${name} tricks`} value={tricks[i]} min={0} max={SPADES_TRICKS} onChange={(v) => setTricks((xs) => setAt(xs, i, v))} />
+              </Row>
+            </View>
+          </View>
+        ))}
+      </View>
+    </Sheet>
   );
 }
 
@@ -133,7 +228,7 @@ function SpadesEntry({ state, names, ids, dealer, update }: Omit<Props, 'finishe
   );
 }
 
-function SpadesHistory({ state, names }: { state: SpadesState; names: string[] }) {
+function SpadesHistory({ state, names, onEdit }: { state: SpadesState; names: string[]; onEdit: (index: number) => void }) {
   const { hands } = spadesScore(state);
   const rules = state.rules ?? STANDARD_RULES.spades;
   if (hands.length === 0) return null;
@@ -143,6 +238,7 @@ function SpadesHistory({ state, names }: { state: SpadesState; names: string[] }
       <Card>
         <ScoreTable
           labelHeader="Hand"
+          onPressRow={onEdit}
           names={[0, 1].map((team) => teamName(names, team))}
           rows={hands.map((h, i) => ({
             label: String(i + 1),
@@ -162,7 +258,7 @@ function SpadesHistory({ state, names }: { state: SpadesState; names: string[] }
           }))}
         />
         <Text variant="small" tone="muted">
-          Small numbers show tricks taken / bid.
+          Small numbers show tricks taken / bid. Tap hand to edit.
         </Text>
       </Card>
     </>

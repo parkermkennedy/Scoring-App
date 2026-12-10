@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ScoreTable } from '@/components/Scoreboard';
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Divider, Row, SectionLabel, Stepper, Text, formatSigned } from '@/components/ui';
+import { Avatar, Button, Card, Divider, Row, SectionLabel, Sheet, Stepper, Text, formatSigned } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { wizardProgress, wizardRoundScore, wizardTotalRounds } from '@/lib/scoring';
 import { space } from '@/lib/theme';
@@ -21,14 +21,115 @@ type Props = {
 
 export function WizardPanel({ state, names, ids, finished, dealer, update }: Props) {
   const { round, phase } = wizardProgress(state);
+  const [editing, setEditing] = useState<number | null>(null);
   return (
     <>
       {finished ? null : (
         // Keyed so the steppers reset for each new round and phase.
         <WizardEntry key={`${round}-${phase}`} state={state} names={names} ids={ids} dealer={dealer} update={update} />
       )}
-      <WizardHistory state={state} names={names} />
+      <WizardHistory state={state} names={names} onEdit={setEditing} />
+      {editing !== null ? (
+        <WizardEdit
+          key={editing}
+          index={editing}
+          state={state}
+          names={names}
+          ids={ids}
+          update={update}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </>
+  );
+}
+
+/** Fixes the bids and tricks of a round that has already been scored. */
+function WizardEdit({
+  index,
+  state,
+  names,
+  ids,
+  update,
+  onClose,
+}: {
+  index: number;
+  state: WizardState;
+  names: string[];
+  ids: string[];
+  update: Props['update'];
+  onClose: () => void;
+}) {
+  const saved = state.rounds[index];
+  const round = index + 1;
+  const rules = state.rules ?? STANDARD_RULES.wizard;
+  const [bids, setBids] = useState<number[]>(() => [...saved.bids]);
+  const [tricks, setTricks] = useState<number[]>(() => [...(saved.tricks ?? names.map(() => 0))]);
+  const bidSum = bids.reduce((a, b) => a + b, 0);
+  const trickSum = tricks.reduce((a, b) => a + b, 0);
+  const bidsBlocked = rules.noEvenBids && bidSum === round;
+  const tricksOff = trickSum !== round;
+  const setAt = (xs: number[], i: number, v: number) => xs.map((x, j) => (j === i ? v : x));
+
+  const save = () => {
+    haptic('success');
+    update((s) => ({ ...s, rounds: s.rounds.map((r, i) => (i === index ? { bids, tricks } : r)) }));
+    onClose();
+  };
+
+  return (
+    <Sheet
+      open
+      title={`Edit round ${round}`}
+      onClose={onClose}
+      footer={
+        <>
+          <Text variant="small" tone={bidsBlocked || tricksOff ? 'danger' : 'muted'}>
+            {tricksOff
+              ? `${trickSum} of ${round} trick${round === 1 ? '' : 's'} assigned. Tricks must add up to the cards dealt.`
+              : bidsBlocked
+                ? 'House rule: bids can’t add up to the tricks available.'
+                : `${bidSum} bid for ${round} trick${round === 1 ? '' : 's'}.`}
+          </Text>
+          <Button label="Save changes" disabled={bidsBlocked || tricksOff} onPress={save} />
+          <Button label="Cancel" kind="ghost" compact onPress={onClose} />
+        </>
+      }
+    >
+      <Text variant="small" tone="muted">
+        {round} card{round === 1 ? '' : 's'} each. Totals and later rounds update when you save.
+      </Text>
+      <View>
+        {names.map((name, i) => (
+          <View key={i}>
+            {i > 0 ? <Divider /> : null}
+            <View style={{ paddingVertical: space.sm, gap: space.xs }}>
+              <Row>
+                <Avatar id={ids[i]} name={name} size={30} />
+                <Text variant="title" numberOfLines={1} style={{ flex: 1 }}>
+                  {name}
+                </Text>
+                <Text variant="small" tone="muted">
+                  {formatSigned(wizardRoundScore(bids[i], tricks[i], rules))}
+                </Text>
+              </Row>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text variant="small" tone="muted">
+                  Bid
+                </Text>
+                <Stepper label={`${name} bid`} value={bids[i]} min={0} max={round} onChange={(v) => setBids((xs) => setAt(xs, i, v))} />
+              </Row>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Text variant="small" tone="muted">
+                  Took
+                </Text>
+                <Stepper label={`${name} tricks`} value={tricks[i]} min={0} max={round} onChange={(v) => setTricks((xs) => setAt(xs, i, v))} />
+              </Row>
+            </View>
+          </View>
+        ))}
+      </View>
+    </Sheet>
   );
 }
 
@@ -128,7 +229,7 @@ function WizardEntry({ state, names, ids, dealer, update }: Omit<Props, 'finishe
   );
 }
 
-function WizardHistory({ state, names }: { state: WizardState; names: string[] }) {
+function WizardHistory({ state, names, onEdit }: { state: WizardState; names: string[]; onEdit: (index: number) => void }) {
   const scored = state.rounds.filter((r) => r.tricks);
   if (scored.length === 0) return null;
   return (
@@ -137,6 +238,8 @@ function WizardHistory({ state, names }: { state: WizardState; names: string[] }
       <Card>
         <ScoreTable
           names={names}
+          // Scored rounds are always the leading ones, so a row's index is its round's index.
+          onPressRow={onEdit}
           rows={scored.map((r, idx) => ({
             label: String(idx + 1),
             cells: r.bids.map((bid, i) => {
@@ -151,7 +254,7 @@ function WizardHistory({ state, names }: { state: WizardState; names: string[] }
           }))}
         />
         <Text variant="small" tone="muted">
-          Small numbers show tricks taken / bid.
+          Small numbers show tricks taken / bid. Tap round to edit.
         </Text>
       </Card>
     </>

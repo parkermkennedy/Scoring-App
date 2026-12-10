@@ -16,7 +16,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { getSettings, useAppliedSettings } from '@/lib/prefs';
+import { getSettings, useAppliedSettings, useTextScale } from '@/lib/prefs';
+import { scaleTextStyle } from '@/lib/textScale';
 import { CONFETTI_COLORS } from '@/lib/theme';
 
 /** The native animation driver is not available on web. */
@@ -115,6 +116,7 @@ export function Pop({ children, trigger, style }: { children: ReactNode; trigger
 /** A number that counts from its old value to its new one. */
 export function CountUp({ value, style, format = String }: { value: number; style?: StyleProp<TextStyle>; format?: (n: number) => string }) {
   const reduce = useReduceMotion();
+  const scale = useTextScale();
   const [shown, setShown] = useState(value);
   const previous = useRef(value);
 
@@ -137,7 +139,7 @@ export function CountUp({ value, style, format = String }: { value: number; styl
   }, [value, reduce]);
 
   return (
-    <RNText accessibilityLabel={format(value)} style={style}>
+    <RNText accessibilityLabel={format(value)} style={scaleTextStyle(style, scale)}>
       {format(shown)}
     </RNText>
   );

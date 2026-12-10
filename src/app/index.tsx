@@ -222,9 +222,9 @@ function GameTile({ game, inPlay }: { game: GameDef; inPlay: number }) {
         {look.glyph}
       </RNText>
       <View style={{ gap: 2 }}>
-        <RNText numberOfLines={2} style={{ fontFamily: font.display, fontSize: 20, lineHeight: 24, color: t.text }}>
+        <Text numberOfLines={2} style={{ fontFamily: font.display, fontSize: 20, lineHeight: 24 }}>
           {game.name}
-        </RNText>
+        </Text>
         <Text variant="small" tone="muted">
           {playerRange(game)}
         </Text>
@@ -248,9 +248,9 @@ function GameRow({ game, inPlay }: { game: GameDef; inPlay: number }) {
         </RNText>
       </View>
       <View style={{ flex: 1 }}>
-        <RNText numberOfLines={1} style={{ fontFamily: font.display, fontSize: 18, lineHeight: 23, color: t.text }}>
+        <Text numberOfLines={1} style={{ fontFamily: font.display, fontSize: 18, lineHeight: 23 }}>
           {game.name}
-        </RNText>
+        </Text>
         <Text variant="small" tone="muted">
           {playerRange(game)}
         </Text>
@@ -283,9 +283,9 @@ function LiveCard({ session, game }: { session: Session; game: GameDef }) {
       <Row style={{ justifyContent: 'space-between' }}>
         <Row style={{ gap: 6, flexShrink: 1 }}>
           <RNText style={{ fontSize: 18, lineHeight: 22, color: look.color }}>{look.glyph}</RNText>
-          <RNText numberOfLines={1} style={{ fontFamily: font.display, fontSize: 18, lineHeight: 22, color: t.text, flexShrink: 1 }}>
+          <Text numberOfLines={1} style={{ fontFamily: font.display, fontSize: 18, lineHeight: 22, flexShrink: 1 }}>
             {game.name}
-          </RNText>
+          </Text>
         </Row>
         <Ionicons name="play-circle" size={26} color={t.accent} />
       </Row>

@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { useTextScale } from '@/lib/prefs';
 import { font, radius, space, useTheme } from '@/lib/theme';
 
 import { CountUp, PressableScale, haptic } from './motion';
@@ -63,7 +64,7 @@ export function Scoreboard({
               ) : (
                 <Avatar id={members[0].id} name={members[0].name} size={22} />
               )}
-              <Text variant="small" tone="muted" numberOfLines={1} style={{ flex: 1, fontWeight: '700' }}>
+              <Text variant="small" tone="muted" numberOfLines={2} style={{ flex: 1, fontWeight: '700' }}>
                 {label}
               </Text>
               {won ? <Ionicons name="trophy" size={16} color={t.gold} /> : deals ? <DealerPuck size={20} /> : null}
@@ -163,14 +164,18 @@ export function ScoreTable({
   names,
   rows,
   labelHeader = 'Rd',
+  onPressRow,
 }: {
   names: string[];
   rows: { label: string; cells: TableCell[] }[];
   labelHeader?: string;
+  /** Makes each row a button, e.g. to fix a past round. Gets the row's index. */
+  onPressRow?: (index: number) => void;
 }) {
   const t = useTheme();
+  const scale = useTextScale();
   const cell = { flex: 1, minWidth: 64, alignItems: 'flex-end' as const, paddingHorizontal: space.sm };
-  const labelCell = { width: 40 };
+  const labelCell = { width: 40 * scale };
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
       <View style={{ flex: 1 }}>
@@ -189,15 +194,23 @@ export function ScoreTable({
           ))}
         </View>
         {rows.map((row, r) => (
-          <View
+          <Pressable
             key={r}
-            style={{
+            disabled={!onPressRow}
+            accessibilityRole={onPressRow ? 'button' : undefined}
+            accessibilityLabel={onPressRow ? `Edit ${labelHeader === 'Rd' ? 'round' : labelHeader.toLowerCase()} ${row.label}` : undefined}
+            onPress={() => {
+              haptic('select');
+              onPressRow?.(r);
+            }}
+            style={({ pressed }) => ({
               flexDirection: 'row',
               alignItems: 'center',
               paddingVertical: space.sm,
               borderTopWidth: StyleSheet.hairlineWidth,
               borderTopColor: t.border,
-            }}
+              backgroundColor: pressed ? t.sunken : 'transparent',
+            })}
           >
             <View style={labelCell}>
               <Text variant="small" tone="muted" style={{ fontVariant: ['tabular-nums'] }}>
@@ -216,7 +229,7 @@ export function ScoreTable({
                 ) : null}
               </View>
             ))}
-          </View>
+          </Pressable>
         ))}
       </View>
     </ScrollView>

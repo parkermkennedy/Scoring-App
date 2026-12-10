@@ -10,7 +10,7 @@ import { pickBackupFile, saveBackupFile } from '@/lib/backupFile';
 import { plural } from '@/lib/scoring';
 import { useStore } from '@/lib/store';
 import { space, useTheme } from '@/lib/theme';
-import type { ThemeChoice } from '@/lib/types';
+import type { TextSize, ThemeChoice } from '@/lib/types';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -77,6 +77,20 @@ export default function SettingsScreen() {
         />
         <Text variant="small" tone="muted">
           {settings.theme === 'system' ? 'Follows your phone’s light or dark setting.' : `Always ${settings.theme}, whatever your phone is set to.`}
+        </Text>
+        <Divider />
+        <Text style={{ fontWeight: '600' }}>Text size</Text>
+        <Segmented<TextSize>
+          options={[
+            { label: 'Standard', value: 'standard' },
+            { label: 'Large', value: 'large' },
+            { label: 'Larger', value: 'larger' },
+          ]}
+          value={settings.textSize}
+          onChange={(textSize) => updateSettings({ textSize })}
+        />
+        <Text variant="small" tone="muted">
+          Makes names, scores, buttons and notes easier to read. Your phone’s own text size setting still applies too.
         </Text>
       </Card>
 

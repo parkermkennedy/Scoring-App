@@ -91,7 +91,7 @@ export default function GameDetail() {
           }}
         >
           <Ionicons name="play" size={18} color="#3A2A05" />
-          <RNText style={{ color: '#3A2A05', fontSize: 17, fontWeight: '800' }}>Start new game</RNText>
+          <Text style={{ color: '#3A2A05', fontSize: 17, fontWeight: '800' }}>Start new game</Text>
         </PressableScale>
       </Felt>
 
