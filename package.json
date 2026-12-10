@@ -41,7 +41,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "build:web": "expo export --platform web && cp dist/index.html dist/404.html && touch dist/.nojekyll",
-    "build:apk": "eas build --platform android --profile preview",
+    "build:apk": "npx eas-cli@latest build --platform android --profile preview",
     "icons": "node scripts/make-icons.mjs"
   },
   "private": true

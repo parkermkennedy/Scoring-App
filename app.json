@@ -39,6 +39,16 @@
     "description": "Keep score for card and table games. Everything stays on your device.",
     "experiments": {
       "baseUrl": "/Scoring-App"
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "837af8f8-719c-46c3-9af7-61797d631359"
+      }
     }
   }
 }
