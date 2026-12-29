@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ScoreTable } from '@/components/Scoreboard';
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Chip, Divider, NumberField, Row, SectionLabel, Sheet, Text, formatSigned, toNumber } from '@/components/ui';
+import { Avatar, Button, Card, Chip, Divider, NumberField, Row, SectionLabel, Sheet, Text, formatSigned, toNumber, useSubmit } from '@/components/ui';
 import { space } from '@/lib/theme';
 import type { CustomState } from '@/lib/types';
 
@@ -68,6 +68,7 @@ function CustomEntry({
   const [values, setValues] = useState<string[]>(() =>
     edit ? state.rounds[edit.index].map(String) : names.map(() => ''),
   );
+  const submit = useSubmit();
   const { end, quickAdds } = state.rules;
   const round = edit ? edit.index + 1 : state.rounds.length + 1;
 
@@ -148,7 +149,7 @@ function CustomEntry({
       </SectionLabel>
       <Card>
         {fields}
-        <Button label="Save round" onPress={save} />
+        <Button label="Save round" onPress={() => submit(save)} />
       </Card>
     </>
   );

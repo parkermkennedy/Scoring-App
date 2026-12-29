@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ScoreTable } from '@/components/Scoreboard';
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Chip, Divider, Row, SectionLabel, Sheet, Stepper, Text, formatSigned } from '@/components/ui';
+import { Avatar, Button, Card, Chip, Divider, Row, SectionLabel, Sheet, Stepper, Text, formatSigned, useSubmit } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { PARTNERSHIPS, SPADES_TRICKS, spadesProgress, spadesScore, spadesTeamHand, teamOfSeat } from '@/lib/scoring';
 import { space } from '@/lib/theme';
@@ -131,6 +131,7 @@ function SpadesEdit({
 
 function SpadesEntry({ state, names, ids, dealer, update }: Omit<Props, 'finished'>) {
   const rules = state.rules ?? STANDARD_RULES.spades;
+  const submit = useSubmit();
   const { hand, phase } = spadesProgress(state);
   const locked = phase === 'tricks' ? state.rounds[hand - 1] : null;
   const [values, setValues] = useState<number[]>(() => names.map(() => (phase === 'bid' ? 1 : 0)));
@@ -211,7 +212,7 @@ function SpadesEntry({ state, names, ids, dealer, update }: Omit<Props, 'finishe
             <Text variant="small" tone="muted">
               {teamName(names, 0)} bid {teamBid(0)} · {teamName(names, 1)} bid {teamBid(1)}. A bid of 0 is nil.
             </Text>
-            <Button label="Lock in bids" onPress={lockBids} />
+            <Button label="Lock in bids" onPress={() => submit(lockBids)} />
           </>
         ) : (
           <>
@@ -220,7 +221,7 @@ function SpadesEntry({ state, names, ids, dealer, update }: Omit<Props, 'finishe
                 ? preview.map((t, team) => `${teamName(names, team)} ${formatSigned(t.points)}`).join(' · ')
                 : `${sum} of ${SPADES_TRICKS} tricks assigned. Tricks must add up to 13.`}
             </Text>
-            <Button label="Score hand" disabled={sum !== SPADES_TRICKS} onPress={scoreHand} />
+            <Button label="Score hand" disabled={sum !== SPADES_TRICKS} onPress={() => submit(scoreHand)} />
           </>
         )}
       </Card>
@@ -243,11 +244,12 @@ function SpadesHistory({ state, names, onEdit }: { state: SpadesState; names: st
           rows={hands.map((h, i) => ({
             label: String(i + 1),
             cells: h.teams.map((t, team) => {
-              const points = t.points - (h.penalised[team] ? rules.bagPenalty : 0);
+              const penalty = h.penalties[team] * rules.bagPenalty;
+              const points = t.points - penalty;
               const notes = [
                 t.bid > 0 ? `${t.tricks}/${t.bid}` : null,
                 ...t.nils.map((n) => `${n.blind ? 'blind nil' : 'nil'} ${n.made ? 'made' : 'failed'}`),
-                h.penalised[team] ? `bags −${rules.bagPenalty}` : null,
+                penalty ? `bags −${penalty}` : null,
               ].filter(Boolean);
               return {
                 main: formatSigned(points),

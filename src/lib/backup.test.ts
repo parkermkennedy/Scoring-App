@@ -45,3 +45,22 @@ test('backup: other files are refused without touching anything', () => {
 test('backup: file name carries the date', () => {
   assert.equal(backupFileName(Date.UTC(2026, 11, 1, 12)), 'scorekeeper-backup-2026-12-01.json');
 });
+
+test('backup: games that could not be scored are refused', () => {
+  const [good] = data.sessions;
+  const restore = (session: unknown) =>
+    parseBackup(JSON.stringify({ kind: 'scorekeeper-backup', version: 2, data: { ...data, sessions: [session] } })).ok;
+  const players = [1, 2, 3, 4].map((n) => ({ id: `p${n}`, name: `P${n}` }));
+  assert.equal(restore(good), true);
+  assert.equal(restore({ ...good, state: {} }), false);
+  assert.equal(restore({ ...good, state: { kind: 'toString' } }), false);
+  assert.equal(restore({ ...good, players: [] }), false);
+  // One score per player, all of them numbers.
+  assert.equal(restore({ ...good, state: { kind: 'hearts', target: 100, rounds: [[26, 0]] } }), false);
+  assert.equal(restore({ ...good, state: { kind: 'hearts', target: 100, rounds: [[null]] } }), false);
+  assert.equal(restore({ ...good, state: { kind: 'cribbage', target: 121, dealer: 0, pegs: [{ player: 3, points: 2 }] } }), false);
+  assert.equal(restore({ ...good, state: { kind: 'custom', rounds: [] } }), false);
+  const spades = { kind: 'spades', target: 500, rounds: [{ bids: [3, 3, 3, 3], blind: [false, false, false, false], tricks: null }] };
+  assert.equal(restore({ ...good, players, state: spades }), true);
+  assert.equal(restore({ ...good, state: spades }), false);
+});

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ScoreTable } from '@/components/Scoreboard';
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Divider, Row, SectionLabel, Sheet, Stepper, Text, formatSigned } from '@/components/ui';
+import { Avatar, Button, Card, Divider, Row, SectionLabel, Sheet, Stepper, Text, formatSigned, useSubmit } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { wizardProgress, wizardRoundScore, wizardTotalRounds } from '@/lib/scoring';
 import { space } from '@/lib/theme';
@@ -135,6 +135,7 @@ function WizardEdit({
 
 function WizardEntry({ state, names, ids, dealer, update }: Omit<Props, 'finished'>) {
   const n = names.length;
+  const submit = useSubmit();
   const { round, phase } = wizardProgress(state);
   const total = wizardTotalRounds(n);
   const bids = phase === 'tricks' ? state.rounds[round - 1].bids : null;
@@ -213,7 +214,7 @@ function WizardEntry({ state, names, ids, dealer, update }: Omit<Props, 'finishe
             <Text variant="small" tone={bidsBlocked ? 'danger' : 'muted'}>
               {sum} bid for {round} trick{round === 1 ? '' : 's'}. {bidNote}
             </Text>
-            <Button label="Lock in bids" disabled={bidsBlocked} onPress={lockBids} />
+            <Button label="Lock in bids" disabled={bidsBlocked} onPress={() => submit(lockBids)} />
           </>
         ) : (
           <>
@@ -221,7 +222,7 @@ function WizardEntry({ state, names, ids, dealer, update }: Omit<Props, 'finishe
               {sum} of {round} trick{round === 1 ? '' : 's'} assigned.
               {sum === round ? '' : ' Tricks must add up to the cards dealt.'}
             </Text>
-            <Button label="Score round" disabled={sum !== round} onPress={scoreRound} />
+            <Button label="Score round" disabled={sum !== round} onPress={() => submit(scoreRound)} />
           </>
         )}
       </Card>

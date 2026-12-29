@@ -9,11 +9,13 @@ export type CalcState = {
   op: CalcOp | null;
   /** True when the next digit should start a new number rather than extend the display. */
   fresh: boolean;
+  /** True once the display holds a number meant for the pending operator, typed or worked out with percent. */
+  entered: boolean;
   /** Set after dividing by zero, until the next key press. */
   error: boolean;
 };
 
-export const CALC_START: CalcState = { display: '0', stored: null, op: null, fresh: true, error: false };
+export const CALC_START: CalcState = { display: '0', stored: null, op: null, fresh: true, entered: false, error: false };
 
 const MAX_DIGITS = 12;
 
@@ -56,14 +58,14 @@ export function pressKey(state: CalcState, key: CalcKey): CalcState {
   const current = Number(state.display);
 
   if (/^[0-9]$/.test(key)) {
-    if (state.fresh) return { ...state, display: key, fresh: false };
+    if (state.fresh) return { ...state, display: key, fresh: false, entered: true };
     if (state.display.replace(/[-.]/g, '').length >= MAX_DIGITS) return state;
     return { ...state, display: state.display === '0' ? key : state.display === '-0' ? `-${key}` : state.display + key };
   }
 
   switch (key) {
     case '.':
-      if (state.fresh) return { ...state, display: '0.', fresh: false };
+      if (state.fresh) return { ...state, display: '0.', fresh: false, entered: true };
       return state.display.includes('.') ? state : { ...state, display: `${state.display}.` };
 
     case 'back':
@@ -75,25 +77,25 @@ export function pressKey(state: CalcState, key: CalcKey): CalcState {
       return { ...state, display: state.display.startsWith('-') ? state.display.slice(1) : `-${state.display}` };
 
     case 'percent':
-      return { ...state, display: formatNumber(current / 100), fresh: true };
+      return { ...state, display: formatNumber(current / 100), fresh: true, entered: true };
 
     case '=': {
       if (state.stored === null || !state.op) return { ...state, fresh: true };
       const result = apply(state.stored, state.op, current);
       if (!Number.isFinite(result)) return { ...CALC_START, display: 'Error', error: true };
-      return { display: formatNumber(result), stored: null, op: null, fresh: true, error: false };
+      return { display: formatNumber(result), stored: null, op: null, fresh: true, entered: false, error: false };
     }
 
     default: {
       const op = key as CalcOp;
       // Pressing a second operator before typing a number just swaps the operator.
-      if (state.stored !== null && state.op && state.fresh) return { ...state, op };
+      if (state.stored !== null && state.op && !state.entered) return { ...state, op };
       if (state.stored !== null && state.op) {
         const result = apply(state.stored, state.op, current);
         if (!Number.isFinite(result)) return { ...CALC_START, display: 'Error', error: true };
-        return { display: formatNumber(result), stored: result, op, fresh: true, error: false };
+        return { display: formatNumber(result), stored: result, op, fresh: true, entered: false, error: false };
       }
-      return { ...state, stored: current, op, fresh: true };
+      return { ...state, stored: current, op, fresh: true, entered: false };
     }
   }
 }

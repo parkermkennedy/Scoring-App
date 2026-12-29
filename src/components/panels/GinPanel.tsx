@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Divider, NumberField, Row, SectionLabel, Segmented, Sheet, Text, toNumber } from '@/components/ui';
+import { Avatar, Button, Card, Divider, NumberField, Row, SectionLabel, Segmented, Sheet, Text, toNumber, useSubmit } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { ginBreakdown, ginHandResult } from '@/lib/scoring';
 import { space, useTheme } from '@/lib/theme';
@@ -136,6 +136,7 @@ function GinEntry({
   edit,
 }: Omit<Props, 'finished'> & { edit?: { index: number; onClose: () => void } }) {
   const rules = state.rules ?? STANDARD_RULES.gin;
+  const submit = useSubmit();
   const saved = edit ? state.hands[edit.index] : null;
   const [knocker, setKnocker] = useState<'0' | '1'>(saved ? (String(saved.knocker) as '0' | '1') : '0');
   const [type, setType] = useState<GinHandType>(saved?.type ?? 'knock');
@@ -242,7 +243,7 @@ function GinEntry({
       <SectionLabel>Hand {state.hands.length + 1}</SectionLabel>
       <Card>
         {fields}
-        <Button label="Score hand" disabled={!canSave} onPress={save} />
+        <Button label="Score hand" disabled={!canSave} onPress={() => submit(save)} />
       </Card>
     </>
   );

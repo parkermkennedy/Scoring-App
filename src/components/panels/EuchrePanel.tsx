@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 
 import { haptic } from '@/components/motion';
-import { AvatarStack, Button, Card, Divider, Row, SectionLabel, Segmented, Sheet, Stepper, Text } from '@/components/ui';
+import { AvatarStack, Button, Card, Divider, Row, SectionLabel, Segmented, Sheet, Stepper, Text, useSubmit } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { EUCHRE_TRICKS, PARTNERSHIPS, euchreHandResult } from '@/lib/scoring';
 import { space, useTheme } from '@/lib/theme';
@@ -95,6 +95,7 @@ function EuchreEntry({
 }: Omit<Props, 'finished'> & { edit?: { index: number; onClose: () => void } }) {
   const t = useTheme();
   const rules = state.rules ?? STANDARD_RULES.euchre;
+  const submit = useSubmit();
   const saved = edit ? state.hands[edit.index] : null;
   const [makers, setMakers] = useState<'0' | '1'>(saved ? (String(saved.makers) as '0' | '1') : '0');
   const [alone, setAlone] = useState(saved?.alone ?? false);
@@ -178,7 +179,7 @@ function EuchreEntry({
       <SectionLabel>Hand {state.hands.length + 1}</SectionLabel>
       <Card>
         {fields}
-        <Button label="Score hand" onPress={save} />
+        <Button label="Score hand" onPress={() => submit(save)} />
       </Card>
     </>
   );

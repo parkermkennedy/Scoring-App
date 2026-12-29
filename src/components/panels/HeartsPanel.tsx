@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { ScoreTable } from '@/components/Scoreboard';
 import { haptic } from '@/components/motion';
-import { Avatar, Button, Card, Chip, Divider, NumberField, Row, SectionLabel, Sheet, Text, toNumber } from '@/components/ui';
+import { Avatar, Button, Card, Chip, Divider, NumberField, Row, SectionLabel, Sheet, Text, toNumber, useSubmit } from '@/components/ui';
 import { STANDARD_RULES } from '@/lib/rules';
 import { HEARTS_ROUND_POINTS, heartsMoonShooter, heartsRoundScores, heartsRoundValid } from '@/lib/scoring';
 import { space } from '@/lib/theme';
@@ -80,6 +80,7 @@ function HeartsEntry({
     edit ? state.rounds[edit.index].map(String) : names.map(() => ''),
   );
   const [jack, setJack] = useState<number | null>(() => (edit ? (state.jacks?.[edit.index] ?? null) : null));
+  const submit = useSubmit();
   const taken = values.map(toNumber);
   const sum = taken.reduce((a, b) => a + b, 0);
   const left = HEARTS_ROUND_POINTS - sum;
@@ -218,7 +219,7 @@ function HeartsEntry({
       <Card>
         {fields}
         {statusLine}
-        <Button label="Score round" disabled={!pointsValid || jackMissing} onPress={save} />
+        <Button label="Score round" disabled={!pointsValid || jackMissing} onPress={() => submit(save)} />
         <Divider />
         {moonPicker}
       </Card>

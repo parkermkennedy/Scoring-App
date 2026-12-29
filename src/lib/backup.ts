@@ -1,4 +1,5 @@
 import type { Data } from './types';
+import { isRecord, isValidData } from './validate';
 
 export const BACKUP_KIND = 'scorekeeper-backup';
 export const BACKUP_VERSION = 2;
@@ -15,8 +16,6 @@ export function backupFileName(now: number = Date.now()): string {
   return `scorekeeper-backup-${new Date(now).toISOString().slice(0, 10)}.json`;
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-
 /** Check that a file really is one of our backups before anything on the device is replaced. */
 export function parseBackup(text: string): ParsedBackup {
   let parsed: unknown;
@@ -32,23 +31,17 @@ export function parseBackup(text: string): ParsedBackup {
     return { ok: false, error: 'This backup was made by a newer version of the app. Update the app and try again.' };
   }
 
-  const { players, templates, sessions } = parsed.data;
-  const playersOk = Array.isArray(players) && players.every((p) => isRecord(p) && typeof p.id === 'string' && typeof p.name === 'string');
-  const templatesOk = Array.isArray(templates) && templates.every((g) => isRecord(g) && typeof g.id === 'string' && typeof g.name === 'string');
-  const sessionsOk =
-    Array.isArray(sessions) &&
-    sessions.every((s) => isRecord(s) && typeof s.id === 'string' && typeof s.gameId === 'string' && Array.isArray(s.players) && isRecord(s.state));
-  if (!playersOk || !templatesOk || !sessionsOk) {
+  if (!isValidData(parsed.data)) {
     return { ok: false, error: 'This backup is damaged and can’t be restored.' };
   }
 
   return {
     ok: true,
-    data: parsed.data as Data,
+    data: parsed.data,
     summary: {
-      players: players.length,
-      templates: templates.length,
-      games: sessions.length,
+      players: parsed.data.players.length,
+      templates: parsed.data.templates.length,
+      games: parsed.data.sessions.length,
       exportedAt: typeof parsed.exportedAt === 'number' ? parsed.exportedAt : null,
     },
   };

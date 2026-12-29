@@ -23,11 +23,12 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTextScale } from '@/lib/prefs';
+import { playerColor } from '@/lib/playerColors';
 import { useStore } from '@/lib/store';
 import { scaleTextStyle } from '@/lib/textScale';
-import { font, playerColor, radius, space, useTheme } from '@/lib/theme';
+import { font, radius, space, useTheme } from '@/lib/theme';
 
-import { PressableScale, haptic } from './motion';
+import { PressableScale, haptic, useReduceMotion } from './motion';
 
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -83,6 +84,17 @@ const ScrollControlContext = createContext<ScrollControl>({ lock: () => {}, scro
 export const useScrollControl = () => useContext(ScrollControlContext);
 export const useScrollLock = () => useContext(ScrollControlContext).lock;
 
+/** How long the page ignores touches after an entry is submitted, so a double tap can't submit the next one too. */
+const SUBMIT_PAUSE_MS = 600;
+
+const SubmitContext = createContext<(action: () => void) => void>((action) => action());
+
+/**
+ * Wraps saving a round or hand: runs it once, takes the page back to the scoreboard at the top,
+ * and ignores further taps for a moment while the next blank entry appears.
+ */
+export const useSubmit = () => useContext(SubmitContext);
+
 /** Lets a field ask its screen to scroll it clear of the keyboard when focus moves to it. */
 const RevealContext = createContext<() => void>(() => {});
 
@@ -131,6 +143,30 @@ export function Screen({
     [],
   );
 
+  const reduceMotion = useReduceMotion();
+  const [paused, setPaused] = useState(false);
+  const pauseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (pauseTimer.current) clearTimeout(pauseTimer.current);
+    },
+    [],
+  );
+  const submit = useCallback(
+    (action: () => void) => {
+      // Checked through the ref because a second tap can land before `paused` has been drawn.
+      if (pauseTimer.current) return;
+      pauseTimer.current = setTimeout(() => {
+        pauseTimer.current = null;
+        setPaused(false);
+      }, SUBMIT_PAUSE_MS);
+      setPaused(true);
+      action();
+      scroll.current?.scrollTo({ y: 0, animated: !reduceMotion });
+    },
+    [reduceMotion],
+  );
+
   const reveal = useCallback(() => {
     // Wait a beat so the page has finished resizing for the keyboard before measuring.
     setTimeout(() => {
@@ -161,8 +197,9 @@ export function Screen({
   return (
     <ScrollControlContext.Provider value={control}>
     <RevealContext.Provider value={reveal}>
+    <SubmitContext.Provider value={submit}>
       {/* Android apps draw edge to edge, so the window no longer resizes itself for the keyboard: both platforms need this. */}
-      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: t.bg }} behavior="padding" keyboardVerticalOffset={headerHeight}>
+      <KeyboardAvoidingView pointerEvents={paused ? 'none' : 'auto'} style={{ flex: 1, backgroundColor: t.bg }} behavior="padding" keyboardVerticalOffset={headerHeight}>
         <ScrollView
           ref={scroll}
           scrollEnabled={!scrollLocked}
@@ -191,6 +228,7 @@ export function Screen({
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
+    </SubmitContext.Provider>
     </RevealContext.Provider>
     </ScrollControlContext.Provider>
   );
@@ -283,12 +321,17 @@ export function AvatarStack({
   size = 28,
   max = 5,
   ring,
+  extraTone = 'muted',
 }: {
   players: { id: string; name: string }[];
   size?: number;
   max?: number;
+  /** Outline around each avatar; matches the surface behind so they look cut out of it. */
   ring: string;
+  /** Colour of the "+2", which has to stand out from that surface. */
+  extraTone?: Tone;
 }) {
+  const extraColor = useToneColor(extraTone);
   const shown = players.slice(0, max);
   const extra = players.length - shown.length;
   return (
@@ -299,7 +342,7 @@ export function AvatarStack({
         </View>
       ))}
       {extra > 0 ? (
-        <RNText style={{ marginLeft: 6, color: ring, fontSize: 13, fontWeight: '700' }}>+{extra}</RNText>
+        <RNText style={{ marginLeft: 6, color: extraColor, fontSize: 13, fontWeight: '700' }}>+{extra}</RNText>
       ) : null}
     </View>
   );

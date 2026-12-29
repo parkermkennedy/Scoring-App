@@ -29,7 +29,7 @@ type EndType = EndCondition["type"];
 function parseQuickAdds(text: string): number[] {
   const values = (text.match(/-?\d+/g) ?? [])
     .map(Number)
-    .filter((n) => n !== 0);
+    .filter((n) => n !== 0 && Number.isSafeInteger(n));
   return [...new Set(values)].slice(0, 8);
 }
 

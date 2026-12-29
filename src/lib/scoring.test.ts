@@ -25,7 +25,7 @@ import {
   wizardRoundScore,
   wizardTotalRounds,
 } from './scoring';
-import type { GameState, Session } from './types';
+import type { GameState, Session, SpadesState } from './types';
 
 const session = (players: number, state: GameState, endedManually = false): Session => ({
   id: 's',
@@ -314,7 +314,7 @@ test('spades: making and missing a bid, bags and the bag penalty', () => {
   const score = spadesScore({ kind: 'spades', target: 500, rounds: Array.from({ length: 5 }, () => round) });
   assert.deepEqual(score.totals, [52 * 5 - 100, -350]);
   assert.deepEqual(score.bags, [0, 0]);
-  assert.deepEqual(score.hands.map((h) => h.penalised[0]), [false, false, false, false, true]);
+  assert.deepEqual(score.hands.map((h) => h.penalties[0]), [0, 0, 0, 0, 1]);
 });
 
 test('spades: nil, failed nil and blind nil', () => {
@@ -377,4 +377,17 @@ test('euchre: points for making it, a march, going alone and a euchre', () => {
   );
   assert.deepEqual(s.totals, [4, 3, 4, 3]);
   assert.equal(s.finished, false);
+});
+
+test('spades: passing a low bag limit twice in one hand counts both penalties', () => {
+  const state: SpadesState = {
+    kind: 'spades',
+    target: 500,
+    rules: { ...STANDARD_RULES.spades, bagLimit: 3 },
+    rounds: [{ bids: [1, 3, 1, 3], blind: [false, false, false, false], tricks: [5, 2, 4, 2] }],
+  };
+  const score = spadesScore(state);
+  assert.deepEqual(score.hands[0].penalties, [2, 0]);
+  assert.equal(score.totals[0], score.hands[0].teams[0].points - 2 * STANDARD_RULES.spades.bagPenalty);
+  assert.equal(score.bags[0], 1);
 });

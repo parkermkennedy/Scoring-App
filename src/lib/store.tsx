@@ -1,16 +1,14 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Appearance, Platform } from 'react-native';
 
+import { appStorage } from './appStorage';
+import { EMPTY, initialState, migrate, touch } from './data';
 import { BUILT_IN_GAMES, orderGames, tracksDealer } from './games';
-import { dealerAdjustFor, summarize } from './scoring';
-import { nextPlayerColor } from './theme';
+import { dealerAdjustFor } from './scoring';
+import { nextPlayerColor } from './playerColors';
 import { DEFAULT_SETTINGS, applySettings } from './prefs';
 import { resolveRules } from './rules';
 import type { BuiltInKind, CustomRules, Data, Settings, GameDef, GameState, HouseRules, Player, Session } from './types';
-
-const STORAGE_KEY = 'scoring-app/v1';
-const EMPTY: Data = { players: [], templates: [], sessions: [] };
 
 export const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -56,74 +54,52 @@ type Store = {
 
 const StoreContext = createContext<Store | null>(null);
 
-/** A new game's starting state, with a snapshot of the rules in force so later rule changes don't alter it. */
-function initialState(game: GameDef, rules: HouseRules, target?: number): GameState {
-  switch (game.kind) {
-    case 'wizard':
-      return { kind: 'wizard', rounds: [], rules: rules.wizard };
-    case 'hearts':
-      return { kind: 'hearts', target: target ?? rules.hearts.target, rounds: [], jacks: [], rules: rules.hearts };
-    case 'cribbage':
-      return { kind: 'cribbage', target: target ?? rules.cribbage.target, dealer: 0, pegs: [] };
-    case 'gin':
-      return { kind: 'gin', target: target ?? rules.gin.target, hands: [], rules: rules.gin };
-    case 'spades':
-      return { kind: 'spades', target: target ?? rules.spades.target, rounds: [], rules: rules.spades };
-    case 'euchre':
-      return { kind: 'euchre', target: target ?? rules.euchre.target, hands: [], rules: rules.euchre };
-    case 'custom':
-      return {
-        kind: 'custom',
-        rules: game.custom ?? { highWins: true, end: { type: 'open' }, quickAdds: [] },
-        rounds: [],
-      };
-  }
-}
-
-/** Fill in fields added after data was first saved: avatar colours, and a dealer starting at the first seat. */
-function migrate(data: Data): Data {
-  const players = data.players.reduce<Player[]>(
-    (done, p) => [...done, p.color === undefined ? { ...p, color: nextPlayerColor(done.map((x) => x.color)) } : p],
-    [],
-  );
-  return {
-    ...data,
-    players,
-    sessions: data.sessions.map((s) => (s.dealer === undefined ? { ...s, dealer: { first: 0, adjust: 0 } } : s)),
-  };
-}
-
-/** Stamp the session as changed and keep finishedAt in step with the score. */
-function touch(session: Session): Session {
-  const now = Date.now();
-  const finished = summarize(session).finished;
-  return { ...session, updatedAt: now, finishedAt: finished ? (session.finishedAt ?? now) : null };
-}
-
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({
+  children,
+  renderLoadFailure,
+  onSaveFailed,
+}: {
+  children: ReactNode;
+  /** Shown in place of the app when the saved data can't be read. Nothing is saved while it is up. */
+  renderLoadFailure: (retry: () => void) => ReactNode;
+  /** Called when changes stop reaching the device's storage; once per run of failures. */
+  onSaveFailed: () => void;
+}) {
   const [data, setData] = useState<Data>(EMPTY);
-  const [ready, setReady] = useState(false);
+  const [phase, setPhase] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const saveFailing = useRef(false);
+  const ready = phase === 'ready';
 
   useEffect(() => {
-    AsyncStorage.getItem(STORAGE_KEY)
-      .then((raw) => {
-        if (!raw) return;
-        const loaded = migrate({ ...EMPTY, ...JSON.parse(raw) });
+    appStorage
+      .load()
+      .then((loaded) => {
         // Applied before the first screen renders so the app doesn't flash the wrong theme.
         applySettings({ ...DEFAULT_SETTINGS, ...loaded.settings });
         setData(loaded);
+        setPhase('ready');
       })
       .catch((err) => {
         console.error('Could not read saved data:', err);
-      })
-      .finally(() => setReady(true));
-  }, []);
+        setPhase('failed');
+      });
+  }, [attempt]);
 
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch((err) => {
-      console.error('Could not save data:', err);
-    });
-  }, [data, ready]);
+    if (!ready) return;
+    appStorage
+      .save(data)
+      .then(() => {
+        saveFailing.current = false;
+      })
+      .catch((err) => {
+        console.error('Could not save data:', err);
+        if (saveFailing.current) return;
+        saveFailing.current = true;
+        onSaveFailed();
+      });
+  }, [data, ready, onSaveFailed]);
 
   const actions = useMemo(() => {
     const mapSession = (id: string, fn: (s: Session) => Session) =>
@@ -243,6 +219,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   // Screens read saved data when they first mount, so hold them back until it has loaded.
+  if (phase === 'failed') {
+    return renderLoadFailure(() => {
+      setPhase('loading');
+      setAttempt((n) => n + 1);
+    });
+  }
   if (!ready) return null;
 
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;

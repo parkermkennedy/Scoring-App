@@ -64,7 +64,7 @@ export default function Home() {
           }}
         >
           {data.players.length ? (
-            <AvatarStack players={data.players} ring={t.felt} size={32} max={5} />
+            <AvatarStack players={data.players} ring={t.felt} extraTone="onFelt" size={32} max={5} />
           ) : (
             <Ionicons name="person-add" size={22} color={t.onFelt} />
           )}

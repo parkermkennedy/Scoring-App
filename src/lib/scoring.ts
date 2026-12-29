@@ -257,8 +257,8 @@ export type SpadesScore = {
   totals: number[];
   /** Bags each team is currently carrying toward the next penalty. */
   bags: number[];
-  /** Per scored hand: each team's result and whether the bag penalty landed. */
-  hands: { teams: SpadesTeamHand[]; penalised: boolean[] }[];
+  /** Per scored hand: each team's result and how many bag penalties landed (a low limit can be passed twice at once). */
+  hands: { teams: SpadesTeamHand[]; penalties: number[] }[];
 };
 
 export function spadesScore(state: SpadesState): SpadesScore {
@@ -269,17 +269,17 @@ export function spadesScore(state: SpadesState): SpadesScore {
   for (const round of state.rounds) {
     if (!round.tricks) continue;
     const teams = [0, 1].map((team) => spadesTeamHand(round, team, rules));
-    const penalised = [false, false];
+    const penalties = [0, 0];
     teams.forEach((t, team) => {
       totals[team] += t.points;
       bags[team] += t.bags;
       while (rules.bagLimit > 0 && bags[team] >= rules.bagLimit) {
         bags[team] -= rules.bagLimit;
         totals[team] -= rules.bagPenalty;
-        penalised[team] = true;
+        penalties[team] += 1;
       }
     });
-    hands.push({ teams, penalised });
+    hands.push({ teams, penalties });
   }
   return { totals, bags, hands };
 }

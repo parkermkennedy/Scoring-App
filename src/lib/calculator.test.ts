@@ -55,3 +55,9 @@ test('calculator: long entries stop at twelve digits', () => {
   assert.equal(run('1 2 3 4 5 6 7 8 9 0 1 2 3 4').display, '123456789012');
   assert.equal(formatNumber(1 / 3), '0.333333333333');
 });
+
+test('calculator: a percentage is applied when another operator follows', () => {
+  assert.equal(run('5 0 * 1 0 percent - 3 =').display, '2');
+  assert.equal(run('2 0 0 + 1 0 percent + 5 =').display, '205.1');
+  assert.equal(pendingText(run('5 0 * 1 0 percent -')), '5 −');
+});

@@ -1,11 +1,31 @@
 import { Fraunces_600SemiBold, Fraunces_700Bold, useFonts } from '@expo-google-fonts/fraunces';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Recovery } from '@/components/Recovery';
+import { notify } from '@/components/ui';
 import { useTextScale } from '@/lib/prefs';
 import { StoreProvider } from '@/lib/store';
 import { font, useTheme } from '@/lib/theme';
+
+const saveFailed = () =>
+  notify('Scores aren’t being saved', 'This device couldn’t store your latest changes, so they may be lost when the app closes. Check that it has free space.');
+
+/** Catches a crash on any screen. The store is unmounted here, so retrying reloads what was last saved. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    console.error('A screen crashed:', error);
+  }, [error]);
+  return (
+    <Recovery
+      title="Something went wrong"
+      body="Scorekeeper hit a problem it couldn’t recover from. Your saved games haven’t been changed. If trying again doesn’t help, save a copy of your data before starting fresh."
+      onRetry={retry}
+    />
+  );
+}
 
 export default function RootLayout() {
   const t = useTheme();
@@ -16,7 +36,16 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StoreProvider>
+      <StoreProvider
+        onSaveFailed={saveFailed}
+        renderLoadFailure={(retry) => (
+          <Recovery
+            title="Your saved games couldn’t be opened"
+            body="Nothing has been deleted or changed. Try again first. If that doesn’t work, save a copy of your data before starting fresh."
+            onRetry={retry}
+          />
+        )}
+      >
         <StatusBar style={t.dark ? 'light' : 'dark'} />
         <Stack
           screenOptions={{

@@ -14,7 +14,7 @@ import { GinPanel } from '@/components/panels/GinPanel';
 import { HeartsPanel } from '@/components/panels/HeartsPanel';
 import { SpadesPanel } from '@/components/panels/SpadesPanel';
 import { WizardPanel } from '@/components/panels/WizardPanel';
-import { Button, EmptyState, Felt, Row, Screen, Text, confirmAction, goBack, notify } from '@/components/ui';
+import { Button, EmptyState, Felt, Row, Screen, Text, confirmAction, goBack } from '@/components/ui';
 import { canUndo, cribbageSkunk, currentDealer, spadesScore, summarize, undoLast, winnerLine, type Summary } from '@/lib/scoring';
 import { useSessionNames, useStore } from '@/lib/store';
 import { space, useTheme } from '@/lib/theme';
@@ -46,13 +46,19 @@ export default function SessionScreen() {
   // Keeps the scoreboard lit on the table while a game is open, unless switched off in Settings.
   useEffect(() => {
     if (!settings.keepAwake) return;
-    activateKeepAwakeAsync('game').catch((err) => {
-      notify('Keep awake failed', 'Could not keep screen awake: ' + err.message);
-    });
+    // A browser may refuse, e.g. on low battery. Scoring still works, so it isn't worth interrupting the game.
+    const held = activateKeepAwakeAsync('game').then(
+      () => true,
+      (err) => {
+        console.warn('Could not keep the screen awake:', err);
+        return false;
+      },
+    );
     return () => {
-      deactivateKeepAwake('game').catch((err) => {
-        notify('Keep awake cleanup failed', 'Could not deactivate: ' + err.message);
-      });
+      // Releasing a lock that was never granted is itself an error on web.
+      held
+        .then((active) => (active ? deactivateKeepAwake('game') : undefined))
+        .catch((err) => console.warn('Could not let the screen sleep again:', err));
     };
   }, [settings.keepAwake]);
 

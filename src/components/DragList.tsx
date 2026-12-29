@@ -31,17 +31,22 @@ export function DragList<T extends { id: string }>({
   nameOf: (item: T) => string;
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);
+  // The same drag, for the touch handlers: they need its latest value, and must act on it exactly once.
+  const current = useRef<Drag | null>(null);
+  const update = (next: Drag | null) => {
+    current.current = next;
+    setDrag(next);
+  };
   // How far the dragged row has travelled from its slot.
   const [travel] = useState(() => new Animated.Value(0));
   const lockScroll = useScrollLock();
 
   const end = () => {
     lockScroll(false);
-    setDrag((current) => {
-      if (current && current.from !== current.to) onReorder(current.from, current.to);
-      return null;
-    });
+    const done = current.current;
+    update(null);
     travel.setValue(0);
+    if (done && done.from !== done.to) onReorder(done.from, done.to);
   };
 
   return (
@@ -68,15 +73,13 @@ export function DragList<T extends { id: string }>({
               haptic('tap');
               lockScroll(true);
               travel.setValue(0);
-              setDrag({ from: index, to: index });
+              update({ from: index, to: index });
             }}
-            onHover={(to) =>
-              setDrag((current) => {
-                if (!current || current.to === to) return current;
-                haptic('select');
-                return { ...current, to };
-              })
-            }
+            onHover={(to) => {
+              if (!current.current || current.current.to === to) return;
+              haptic('select');
+              update({ ...current.current, to });
+            }}
             onDrop={end}
             onNudge={(by) => {
               const to = clamp(index + by, 0, items.length - 1);
