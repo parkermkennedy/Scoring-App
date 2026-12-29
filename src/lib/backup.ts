@@ -1,7 +1,7 @@
 import type { Data } from './types';
 
 export const BACKUP_KIND = 'scorekeeper-backup';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
 export type BackupSummary = { players: number; templates: number; games: number; exportedAt: number | null };
 export type ParsedBackup = { ok: true; data: Data; summary: BackupSummary } | { ok: false; error: string };

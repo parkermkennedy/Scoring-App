@@ -27,7 +27,9 @@ export function useReduceMotion(): boolean {
   const { animations } = useAppliedSettings();
   const [reduce, setReduce] = useState(false);
   useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch(() => {});
+    AccessibilityInfo.isReduceMotionEnabled().then(setReduce).catch((err) => {
+      console.warn('Could not read reduce-motion setting:', err);
+    });
     const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
     return () => sub.remove();
   }, []);
@@ -46,7 +48,9 @@ export function haptic(kind: HapticKind = 'tap') {
       : kind === 'success' || kind === 'win'
         ? Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         : Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  run.catch(() => {});
+  run.catch((err) => {
+    console.warn('Could not play haptic feedback:', err);
+  });
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);

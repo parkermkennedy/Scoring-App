@@ -14,7 +14,7 @@ import { GinPanel } from '@/components/panels/GinPanel';
 import { HeartsPanel } from '@/components/panels/HeartsPanel';
 import { SpadesPanel } from '@/components/panels/SpadesPanel';
 import { WizardPanel } from '@/components/panels/WizardPanel';
-import { Button, EmptyState, Felt, Row, Screen, Text, confirmAction, goBack } from '@/components/ui';
+import { Button, EmptyState, Felt, Row, Screen, Text, confirmAction, goBack, notify } from '@/components/ui';
 import { canUndo, cribbageSkunk, currentDealer, spadesScore, summarize, undoLast, winnerLine, type Summary } from '@/lib/scoring';
 import { useSessionNames, useStore } from '@/lib/store';
 import { space, useTheme } from '@/lib/theme';
@@ -46,9 +46,13 @@ export default function SessionScreen() {
   // Keeps the scoreboard lit on the table while a game is open, unless switched off in Settings.
   useEffect(() => {
     if (!settings.keepAwake) return;
-    activateKeepAwakeAsync('game').catch(() => {});
+    activateKeepAwakeAsync('game').catch((err) => {
+      notify('Keep awake failed', 'Could not keep screen awake: ' + err.message);
+    });
     return () => {
-      deactivateKeepAwake('game').catch(() => {});
+      deactivateKeepAwake('game').catch((err) => {
+        notify('Keep awake cleanup failed', 'Could not deactivate: ' + err.message);
+      });
     };
   }, [settings.keepAwake]);
 

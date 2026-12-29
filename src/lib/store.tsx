@@ -113,12 +113,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         applySettings({ ...DEFAULT_SETTINGS, ...loaded.settings });
         setData(loaded);
       })
-      .catch(() => {})
+      .catch((err) => {
+        console.error('Could not read saved data:', err);
+      })
       .finally(() => setReady(true));
   }, []);
 
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch(() => {});
+    if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data)).catch((err) => {
+      console.error('Could not save data:', err);
+    });
   }, [data, ready]);
 
   const actions = useMemo(() => {
