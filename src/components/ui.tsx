@@ -171,8 +171,10 @@ export function Screen({
     // Wait a beat so the page has finished resizing for the keyboard before measuring.
     setTimeout(() => {
       const top = keyboardTop.current;
+      // Always null on web, which has no on-screen keyboard events and no currentlyFocusedInput either.
+      if (top === null) return;
       const input = TextInput.State.currentlyFocusedInput();
-      if (top === null || !input) return;
+      if (!input) return;
       input.measureInWindow((_x, y, _width, height) => {
         const hidden = y + height + KEYBOARD_GAP - top;
         if (hidden > 0) scroll.current?.scrollTo({ y: scrolled.current + hidden, animated: true });

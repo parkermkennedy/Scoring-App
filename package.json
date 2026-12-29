@@ -30,7 +30,8 @@
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "tsx": "^4.23.15",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "workbox-build": "^7.4.1"
   },
   "scripts": {
     "start": "expo start",
@@ -40,7 +41,7 @@
     "test": "tsx --test src/lib/*.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "build:web": "expo export --platform web && cp dist/index.html dist/404.html && touch dist/.nojekyll",
+    "build:web": "expo export --platform web && cp dist/index.html dist/404.html && touch dist/.nojekyll && node scripts/build-sw.mjs",
     "build:apk": "npx eas-cli@latest build --platform android --profile preview",
     "icons": "node scripts/make-icons.mjs"
   },

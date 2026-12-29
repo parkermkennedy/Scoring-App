@@ -14,7 +14,9 @@ To put it on your home screen so it opens full-screen like an app:
 - **iPhone (Safari):** tap the Share button, then **Add to Home Screen**.
 - **Android (Chrome):** tap the ⋮ menu, then **Add to Home screen** or **Install app**.
 
-The web app needs an internet connection to open. Your scores are saved in the browser on that phone.
+After the first visit the web app also opens without internet. On an iPhone, open it once from the home-screen icon while you are online. When a new version is ready the app offers a **Refresh** button.
+
+Your scores are saved in the browser on that phone. The browser can clear them, so save a backup file from **Settings** now and then.
 
 ### As an Android app
 
@@ -49,11 +51,12 @@ If your phone can't reach your computer on the local network, use `npx expo star
 | `npm test` | Runs the scoring, stats, calculator and backup tests |
 | `npm run typecheck` | Type-checks the project |
 | `npx expo lint` | Lints the project |
-| `npm run build:web` | Builds the web app into `dist/` |
+| `npm run build:web` | Builds the web app into `dist/`, with offline support |
 | `npm run build:apk` | Builds the Android `.apk` with EAS (needs a free Expo account) |
 | `npm run icons` | Regenerates the app icons |
 
 ### Publishing
 
 - **Web app:** every push to `main` runs the tests, builds the site and publishes it to GitHub Pages (see `.github/workflows/pages.yml`). The site is served from `/Scoring-App`; if the repository is renamed, update `experiments.baseUrl` in `app.json` and the paths in `public/manifest.json` and `public/index.html`.
+- **Offline support:** `scripts/build-sw.mjs` lists the files the web app keeps on the device and writes `dist/sw.js`. If the app starts using another icon set or font style, add it there. To turn offline support off, keep publishing a `sw.js` that calls `skipWaiting()` on install and, on activate, deletes its caches and unregisters itself; just removing the file leaves people on their saved copy.
 - **Android app:** run `npm run build:apk`, download the `.apk` from the link EAS prints, and attach it to a new GitHub Release.

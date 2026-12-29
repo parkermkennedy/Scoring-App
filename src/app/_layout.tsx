@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Recovery } from '@/components/Recovery';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { notify } from '@/components/ui';
 import { useTextScale } from '@/lib/prefs';
 import { StoreProvider } from '@/lib/store';
@@ -19,11 +20,15 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
     console.error('A screen crashed:', error);
   }, [error]);
   return (
-    <Recovery
-      title="Something went wrong"
-      body="Scorekeeper hit a problem it couldn’t recover from. Your saved games haven’t been changed. If trying again doesn’t help, save a copy of your data before starting fresh."
-      onRetry={retry}
-    />
+    <>
+      <Recovery
+        title="Something went wrong"
+        body="Scorekeeper hit a problem it couldn’t recover from. Your saved games haven’t been changed. If trying again doesn’t help, save a copy of your data before starting fresh."
+        onRetry={retry}
+      />
+      {/* A newer version may be the fix, so it has to be reachable from here too. */}
+      <UpdateBanner />
+    </>
   );
 }
 
@@ -58,6 +63,7 @@ export default function RootLayout() {
           }}
         />
       </StoreProvider>
+      <UpdateBanner />
     </SafeAreaProvider>
   );
 }
